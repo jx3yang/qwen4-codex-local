@@ -1,18 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-rev=752103e9522e2b61f4b71d76f96d0487a1cadb87
-if [[ ! -d llama.cpp ]]; then
-    git init llama.cpp
-    git -C llama.cpp fetch --depth 1 https://github.com/ggml-org/llama.cpp.git "$rev"
-    git -C llama.cpp checkout --detach FETCH_HEAD
+if [[ ! -e llama.cpp/.git ]]; then
+    git submodule update --init --recursive -- llama.cpp
 fi
-[[ "$(git -C llama.cpp rev-parse HEAD)" == "$rev" ]] || { echo 'Unexpected llama.cpp revision' >&2; exit 1; }
-if ! git -C llama.cpp apply --reverse --check ../allowlist.patch 2>/dev/null; then
-    if ! git -C llama.cpp apply --reverse --check ../namespace.patch 2>/dev/null; then
-        git -C llama.cpp apply ../namespace.patch
-    fi
-    git -C llama.cpp apply ../allowlist.patch
+expected=$(git rev-parse :llama.cpp)
+actual=$(git -C llama.cpp rev-parse HEAD)
+if [[ "$actual" != "$expected" ]]; then
+    echo "Expected llama.cpp $expected, found $actual. Save any local changes and run git submodule update --init -- llama.cpp." >&2
+    exit 1
 fi
 cmake -S llama.cpp -B llama.cpp/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCH:-120-real}" \

@@ -1,5 +1,5 @@
-/llama.cpp/
 /models/
 *.gguf
 *.log
 .env
+/llama.cpp.pre-submodule/

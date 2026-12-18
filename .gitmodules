@@ -1,0 +1,5 @@
+[submodule "llama.cpp"]
+	path = llama.cpp
+	url = https://github.com/jx3yang/llama.cpp.git
+	branch = qwen4-codex
+	shallow = true
