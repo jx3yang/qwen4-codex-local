@@ -22,7 +22,7 @@ In a second terminal, run the launcher from your project directory. Adjust the p
 ~/Projects/qwen4-codex-local/codex.sh
 ```
 
-The server binds to loopback on port 18183 without authentication. Keep it running while using Codex. Set PORT in both shells to change the port. Use `CTX=32768 ./server.sh` to reduce the default 65,536 token window. The server uses a single slot, automatic expert caching, lazy embedding reads and reasoning off. The launcher reads the active context size from /props and requests compaction at 75%. It allows three agent threads at depth one. These choices trade throughput for memory and can be tuned. Start a fresh Codex session after changing the tool list.
+The server binds to loopback on port 18183 without authentication. Keep it running while using Codex. Set PORT in both shells to change the port. Use `CTX=32768 ./server.sh` to reduce the default 65,536 token window. The server uses a single slot, automatic expert caching, lazy embedding reads and reasoning off. The launcher reads the active context size from /props and requests compaction at 75%. It allows up to six subagents at depth one. These choices trade throughput for memory and can be tuned. Start a fresh Codex session after changing the tool list.
 
 ## Check delegation
 

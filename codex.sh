@@ -8,5 +8,5 @@ fi
 ctx=$(python3 -c 'import json,sys; print(int(json.load(sys.stdin)["default_generation_settings"]["n_ctx"]))' <<<"$props")
 exec codex -m qwen4 -c 'model_provider="llamacpp"' \
     -c "model_context_window=$ctx" -c "model_auto_compact_token_limit=$((ctx*3/4))" \
-    -c 'agents.max_threads=3' -c 'agents.max_depth=1' \
+    -c 'agents.max_threads=6' -c 'agents.max_depth=1' \
     -c "model_providers.llamacpp={name=\"llama.cpp\",base_url=\"$url/v1\",wire_api=\"responses\",requires_openai_auth=false,supports_websockets=false,stream_idle_timeout_ms=600000}" "$@"
