@@ -22,7 +22,7 @@ In a second terminal, run the launcher from your project directory. Adjust the p
 ~/Projects/qwen4-codex-local/codex.sh
 ```
 
-The server binds to loopback on port 18183 without authentication. Keep it running while using Codex. Set PORT in both shells to change the port. Use `CTX=32768 ./server.sh` to reduce the default 65,536 token window. The server uses a single slot, automatic expert caching, lazy embedding reads and reasoning off. The launcher reads the active context size from /props and requests compaction at 75%. It allows up to six subagents at depth one. These choices trade throughput for memory and can be tuned. Start a fresh Codex session after changing the tool list.
+The server binds to loopback on port 18183 without authentication. Keep it running while using Codex. Set PORT in both shells to change the port. Use `CTX=32768 ./server.sh` to reduce the default 65,536 token window. The server uses a single slot, automatic expert caching, lazy embedding reads and reasoning off. The launcher reads the active context size from /props and requests compaction at 60%. It limits individual tool outputs to 2,048 tokens to leave space for multiple results in a single turn. It allows up to six subagents at depth one. These choices trade throughput for memory and can be tuned. Start a fresh Codex session after changing the tool list.
 
 ## Check delegation
 
@@ -41,3 +41,7 @@ For an existing build and weights, set LLAMA_SERVER to the absolute path to your
 ## Credits
 
 The server patch adapts work by Alde Rojas and CanadaOrNaw in [llama.cpp PR 31568](https://github.com/ggml-org/llama.cpp/pull/31568) and [PR 23235](https://github.com/ggml-org/llama.cpp/pull/23235). See LICENSE.llama.cpp. Model weights and third-party binaries are downloaded separately.
+
+### Recovering an oversized conversation
+
+If even a short message triggers `exceed_context_size_error`, exit the affected Codex client and run `./codex.sh resume` from the setup directory or use the launcher's absolute path from your project. Pick the affected session to reload its saved history and the latest launcher settings. This can help when the saved compacted history is smaller than the live request. If the saved history itself is too large, start a new session with a short task summary. Compaction thresholds leave headroom but cannot guarantee that every request fits.
