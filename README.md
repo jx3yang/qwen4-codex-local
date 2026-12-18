@@ -1,0 +1,41 @@
+# Local Qwen4 with Codex
+
+Run Qwen4-35B-A3B Q4_K_M through a local llama.cpp Responses server. The included patch lets Codex expose namespaced functions such as subagent tools to the model.
+
+## Build on Linux or WSL2
+
+Install Git, Python 3, curl, CMake, Ninja, a C++ compiler, OpenSSL development headers, the CUDA toolkit including nvcc, cuBLAS and NVML headers, and the Codex CLI. Check GPU access with `nvidia-smi`. The reference build uses GCC 14, CUDA 12.9 and an RTX 5060 Laptop GPU with 8 GB VRAM. On another GPU, set `CUDA_ARCH=native` before building.
+
+```bash
+git clone https://github.com/jx3yang/qwen4-codex-local.git
+cd qwen4-codex-local
+./build.sh
+./download.sh
+./server.sh
+```
+
+The build fetches llama.cpp at `752103e9522e2b61f4b71d76f96d0487a1cadb87`, applies the patch locally and runs test-chat. The download script verifies three [GGUF shards](https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF) totaling 32.9 GB. Keep the files on a fast local SSD. Each shard can resume on a subsequent run. Delete a corrupt partial file before retrying a failed checksum.
+
+In a second terminal, run the launcher from your project directory. Adjust the path for your checkout.
+
+```bash
+~/Projects/qwen4-codex-local/codex.sh
+```
+
+The server binds to loopback on port 18183 without authentication. Keep it running while using Codex. Set PORT in both shells to change the port. Use `CTX=32768 ./server.sh` to reduce the default 65,536 token window. The server uses a single slot, automatic expert caching, lazy embedding reads and reasoning off. The launcher reads the active context size from /props and requests compaction at 75%. It allows three agent threads at depth one. These choices trade throughput for memory and can be tuned. Start a fresh Codex session after changing the tool list.
+
+## Check delegation
+
+Ask Codex to “Spawn one subagent with fresh context to answer what 17 times 23 is. Wait for its result and report it. Do not solve this yourself.” Verify a child thread actually appears. Model behavior and sandbox access vary. A single slot queues inference requests. Each child still consumes tokens.
+
+The native patch maps a namespace and function to a single name, e.g. `ns_agents___spawn`. It restores declared aliases in Responses output, including streamed events, and handles replayed function calls. Duplicate flattened names are rejected. Only function tools inside namespaces are supported. This does not implement hosted tools or change sandbox permissions.
+
+## Troubleshooting
+
+Run `curl -fsS http://127.0.0.1:18183/health`. A refused connection means the endpoint is unavailable. Check the server terminal and restart it if needed. A large prompt can take minutes to process on the first turn. Check the prompt progress in the server log. Use /compact before the context is nearly full.
+
+For an existing build and weights, set LLAMA_SERVER to the absolute path to your patched binary and MODEL_DIR to the directory containing the three shards.
+
+## Credits
+
+The server patch adapts work by Alde Rojas and CanadaOrNaw in [llama.cpp PR 31568](https://github.com/ggml-org/llama.cpp/pull/31568) and [PR 23235](https://github.com/ggml-org/llama.cpp/pull/23235). See LICENSE.llama.cpp. Model weights and third-party binaries are downloaded separately.
