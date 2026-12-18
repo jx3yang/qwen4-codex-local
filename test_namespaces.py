@@ -10,7 +10,7 @@ def check(stream):
         "input": "Call the spawn tool once with no arguments. Do not reply with any text.",
         "tools": [{
             "type": "namespace",
-            "name": "agents",
+            "name": "multi_agent_v1",
             "tools": [{
                 "type": "function",
                 "name": "spawn",
@@ -42,7 +42,7 @@ def check(stream):
         else:
             result = json.load(response)
     calls = [item for item in result["output"] if item["type"] == "function_call"]
-    if len(calls) != 1 or calls[0].get("namespace") != "agents" or calls[0]["name"] != "spawn":
+    if len(calls) != 1 or calls[0].get("namespace") != "multi_agent_v1" or calls[0]["name"] != "spawn":
         raise RuntimeError(f"Unexpected tool calls {calls!r}")
     print(f"Passed with stream={stream}")
 

@@ -8,9 +8,11 @@ if [[ ! -d llama.cpp ]]; then
     git -C llama.cpp checkout --detach FETCH_HEAD
 fi
 [[ "$(git -C llama.cpp rev-parse HEAD)" == "$rev" ]] || { echo 'Unexpected llama.cpp revision' >&2; exit 1; }
-if ! git -C llama.cpp apply --reverse --check ../namespace.patch 2>/dev/null; then
-    git -C llama.cpp apply --check ../namespace.patch
-    git -C llama.cpp apply ../namespace.patch
+if ! git -C llama.cpp apply --reverse --check ../allowlist.patch 2>/dev/null; then
+    if ! git -C llama.cpp apply --reverse --check ../namespace.patch 2>/dev/null; then
+        git -C llama.cpp apply ../namespace.patch
+    fi
+    git -C llama.cpp apply ../allowlist.patch
 fi
 cmake -S llama.cpp -B llama.cpp/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCH:-120-real}" \
