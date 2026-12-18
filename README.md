@@ -37,6 +37,24 @@ git submodule update --init --recursive
 
 For regular updates, run the last three commands. To inspect the pin, run `git submodule status`. To work on the fork, use a branch in the submodule or a separate clone. After testing and pushing a new fork commit, check it out in the submodule and commit the updated `llama.cpp` entry in this repository.
 
+## Local performance dashboard
+
+Use the pinned build and start the server with request logging enabled. Open the dashboard in a separate shell.
+
+```bash
+TELEMETRY=1 ./server.sh
+```
+
+```bash
+./dashboard.sh
+```
+
+Open [localhost:18184](http://127.0.0.1:18184). You can also start the dashboard alongside an existing server to see hardware and slot activity. Restart the server with telemetry enabled for per-request timings and expert statistics. Use `./dashboard.sh --summary` to summarize the latest requests offline.
+
+The dashboard stores numeric request data and system samples locally under `.telemetry/`, excluded from Git. Prompt and response text are omitted. Request logs are append-only, so archive or remove older runs as needed. Set the same absolute LLAMA_TELEMETRY_FILE in both terminals to separate experiments. The dashboard needs Python 3.10+ and uses nvidia-smi for GPU readings.
+
+With an idle server, run `python3 llama.cpp/tools/server/telemetry/benchmark.py` to compare fresh and repeated prompts. It replaces the current prompt cache. See the [metric definitions and benchmark guide](https://github.com/jx3yang/llama.cpp/blob/qwen4-codex/tools/server/telemetry/README.md).
+
 ## Web search
 
 Ask Codex to “Use web_search_exa to find the official llama.cpp GitHub repository and cite its URL.” The launcher disables the unsupported hosted Responses search tool and registers only [Exa web search](https://exa.ai/mcp) via MCP. No API key is needed within Exa’s free rate limit. Codex connects to Exa at startup and sends search arguments to Exa when the tool runs. Keep private information out of queries. Inference stays local.

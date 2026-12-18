@@ -3,3 +3,4 @@
 *.log
 .env
 /llama.cpp.pre-submodule/
+/.telemetry/
