@@ -24,6 +24,8 @@ In a second terminal, run the launcher from your project directory. Adjust the p
 
 The server binds to loopback on port 18183 without authentication. Keep it running while using Codex. Set PORT in both shells to change the port. Use `CTX=32768 ./server.sh` to reduce the default 65,536 token window. The server uses a single slot, automatic expert caching, lazy embedding reads and reasoning off. The launcher reads the active context size from /props and requests compaction at 60%. It limits individual tool outputs to 2,048 tokens to leave space for multiple results in a single turn. It allows up to six subagents at depth one. These choices trade throughput for memory and can be tuned. Start a fresh Codex session after changing the tool list.
 
+The local launcher disables ChatGPT apps because their tool definitions can fill the context even on a fresh turn. Built-in Codex subagent tools stay available. To opt back in for one session, pass `-c features.apps=true` to codex.sh. This can exceed your available context.
+
 ## Check delegation
 
 Run `python3 test_namespaces.py` against an idle patched server to check streamed and non-streamed namespace restoration. The test requests a tool call without executing it.

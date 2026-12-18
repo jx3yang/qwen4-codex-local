@@ -7,6 +7,7 @@ if ! props=$(curl -fsS --max-time 10 "$url/props"); then
 fi
 ctx=$(python3 -c 'import json,sys; print(int(json.load(sys.stdin)["default_generation_settings"]["n_ctx"]))' <<<"$props")
 exec codex -m qwen4 -c 'model_provider="llamacpp"' \
+    -c "features.apps=false" \
     -c "model_context_window=$ctx" -c "model_auto_compact_token_limit=$((ctx*3/5))" \
     -c "tool_output_token_limit=2048" \
     -c 'agents.max_threads=6' -c 'agents.max_depth=1' \
