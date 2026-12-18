@@ -22,7 +22,19 @@ In a second terminal, run the launcher from your project directory. Adjust the p
 ~/Projects/qwen4-codex-local/codex.sh
 ```
 
-The server binds to loopback on port 18183 without authentication. Keep it running while using Codex. Set PORT in both shells to change the port. Use `CTX=32768 ./server.sh` to reduce the default 65,536 token window. The server uses a single slot, automatic expert caching, lazy embedding reads and reasoning off. The launcher reads the active context size from /props and requests compaction at 60%. It limits individual tool outputs to 2,048 tokens to leave space for multiple results in a single turn. It allows up to six subagents at depth one. These choices trade throughput for memory and can be tuned. Start a fresh Codex session after changing the tool list.
+The server binds to loopback on port 18183 without authentication. Keep it running while using Codex. Set PORT in both shells to change the port. Use `CTX=32768 ./server.sh` to reduce the default 65,536 token window. By default the server uses a single slot, automatic expert caching, lazy embedding reads and reasoning off. The launcher reads the active context size from /props and requests compaction at 60%. It limits individual tool outputs to 2,048 tokens to leave space for multiple results in a single turn. It allows up to six subagents at depth one. These choices trade throughput for memory and can be tuned. Start a fresh Codex session after changing the tool list.
+
+## Concurrent Codex requests on 8 GiB GPUs
+
+For four 32,768-token slots, start the server with the following settings. Restart the Codex client so it reads the new per-slot context. For two slots of the same size use `PARALLEL=2 CTX=65536`.
+
+```bash
+TELEMETRY=1 CTX=131072 PARALLEL=4 ./server.sh
+```
+
+CTX sets the total context with the default separate KV caches. The launcher also accepts `-np 4` or `--parallel 4`. For totals above 65,536 tokens it selects Q8_0 for both KV caches to leave space for MoE experts. This can affect output quality. Supplying either cache type explicitly disables this automatic selection. More simultaneous requests may improve aggregate throughput while each request takes longer.
+
+The reference model exceeds the reference GPU's memory. By default the launcher sets `LLAMA_REQUIRE_MOE_CACHE=1`, which makes the pinned server exit if expert caching cannot be activated. Try a smaller CTX or close competing GPU workloads. For intentional uncached runs or a GPU that fits the entire model, use `LLAMA_REQUIRE_MOE_CACHE=0`.
 
 ## Updating an existing checkout
 
@@ -49,7 +61,7 @@ TELEMETRY=1 ./server.sh
 ./dashboard.sh
 ```
 
-Open [localhost:18184](http://127.0.0.1:18184). You can also start the dashboard alongside an existing server to see hardware and slot activity. Restart the server with telemetry enabled for per-request timings and expert statistics. Use `./dashboard.sh --summary` to summarize the latest requests offline.
+Open [localhost:18184](http://127.0.0.1:18184). Restart the dashboard after updating. Its /telemetry/slots endpoint requires the updated server and reads snapshots without submitting inference tasks. Restart the server with telemetry enabled for per-request timings and expert statistics. Use `./dashboard.sh --summary` to summarize the latest requests offline.
 
 The dashboard stores numeric request data and system samples locally under `.telemetry/`, excluded from Git. Prompt and response text are omitted. Request logs are append-only, so archive or remove older runs as needed. Set the same absolute LLAMA_TELEMETRY_FILE in both terminals to separate experiments. The dashboard needs Python 3.10+ and uses nvidia-smi for GPU readings.
 
