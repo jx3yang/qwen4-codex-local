@@ -53,6 +53,10 @@ Open [localhost:18184](http://127.0.0.1:18184). You can also start the dashboard
 
 The dashboard stores numeric request data and system samples locally under `.telemetry/`, excluded from Git. Prompt and response text are omitted. Request logs are append-only, so archive or remove older runs as needed. Set the same absolute LLAMA_TELEMETRY_FILE in both terminals to separate experiments. The dashboard needs Python 3.10+ and uses nvidia-smi for GPU readings.
 
+### WSL memory traces
+
+Restart the dashboard after updating. Run it in the same WSL distro and user session as the server for per-process readings. After rebuilding the server, start it with TELEMETRY=1 to expose saved prompt and checkpoint sizes. The dashboard flags low available RAM, memory stalls and Linux OOM kills. Each alert level keeps its latest two-minute trace under `.telemetry/`. Run `./dashboard.sh --memory-report` to inspect recent events and samples offline. Use `journalctl -k -b -g 'Out of memory: Killed process'` to identify the victim. [Trace fields and thresholds](https://github.com/jx3yang/llama.cpp/blob/qwen4-codex/tools/server/telemetry/README.md#investigating-wsl2-memory-pressure)
+
 With an idle server, run `python3 llama.cpp/tools/server/telemetry/benchmark.py` to compare fresh and repeated prompts. It replaces the current prompt cache. See the [metric definitions and benchmark guide](https://github.com/jx3yang/llama.cpp/blob/qwen4-codex/tools/server/telemetry/README.md).
 
 ## Web search
