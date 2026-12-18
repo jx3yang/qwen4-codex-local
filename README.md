@@ -24,14 +24,20 @@ In a second terminal, run the launcher from your project directory. Adjust the p
 
 The server binds to loopback on port 18183 without authentication. Keep it running while using Codex. Set PORT in both shells to change the port. Use `CTX=32768 ./server.sh` to reduce the default 65,536 token window. The server uses a single slot, automatic expert caching, lazy embedding reads and reasoning off. The launcher reads the active context size from /props and requests compaction at 60%. It limits individual tool outputs to 2,048 tokens to leave space for multiple results in a single turn. It allows up to six subagents at depth one. These choices trade throughput for memory and can be tuned. Start a fresh Codex session after changing the tool list.
 
+## Web search
+
+Ask Codex to “Use web_search_exa to find the official llama.cpp GitHub repository and cite its URL.” The launcher disables the unsupported hosted Responses search tool and registers only [Exa web search](https://exa.ai/mcp) via MCP. No API key is needed within Exa’s free rate limit. Codex connects to Exa at startup and sends search arguments to Exa when the tool runs. Keep private information out of queries. Inference stays local.
+
+The launcher waits for Exa so search is available on the first turn. If Exa is unavailable or you want to skip the integration, use `QWEN_WEB_SEARCH=0 ./codex.sh`.
+
 ## Choose tool namespaces
 
-The server launcher allows only the Codex subagent namespaces (`multi_agent_v1` and `collaboration`) by default. Plain functions such as shell commands remain available. The Codex launcher also disables connected apps to reduce request size. This filters tool definitions in the Responses prompt. It does not enforce execution permissions.
+The server launcher allows the Codex subagent namespaces (`multi_agent_v1` and `collaboration`) and `mcp__exa` by default. Plain functions such as shell commands remain available. The Codex launcher also disables connected apps to reduce request size. This filters tool definitions in the Responses prompt. It does not enforce execution permissions.
 
 To opt in to another namespace, include its exact name in the comma-separated list when starting the server. For example, to add goals, run
 
 ```bash
-LLAMA_RESPONSES_NAMESPACES=multi_agent_v1,collaboration,goals ./server.sh
+LLAMA_RESPONSES_NAMESPACES=multi_agent_v1,collaboration,mcp__exa,goals ./server.sh
 ```
 
 An empty list disables all namespaced tools. To add a connected app, allow its namespace on the server and pass `-c features.apps=true` to the Codex launcher. Restart the server and start a fresh chat after changing this setting. Running the patched binary directly with the environment variable unset allows all namespaces.
