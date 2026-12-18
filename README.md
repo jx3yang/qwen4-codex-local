@@ -26,6 +26,8 @@ The server binds to loopback on port 18183 without authentication. Keep it runni
 
 ## Check delegation
 
+Run `python3 test_namespaces.py` against an idle patched server to check streamed and non-streamed namespace restoration. The test requests a tool call without executing it.
+
 Ask Codex to “Spawn one subagent with fresh context to answer what 17 times 23 is. Wait for its result and report it. Do not solve this yourself.” Verify a child thread actually appears. Model behavior and sandbox access vary. A single slot queues inference requests. Each child still consumes tokens.
 
 The native patch maps a namespace and function to a single name, e.g. `ns_agents___spawn`. It restores declared aliases in Responses output, including streamed events, and handles replayed function calls. Duplicate flattened names are rejected. Only function tools inside namespaces are supported. This does not implement hosted tools or change sandbox permissions.
