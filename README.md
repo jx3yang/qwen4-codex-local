@@ -24,6 +24,34 @@ In a second terminal, run the launcher from your project directory. Adjust the p
 
 The server binds to loopback on port 18183 without authentication. Keep it running while using Codex. Set PORT in both shells to change the port. Use `CTX=32768 ./server.sh` to reduce the default 65,536 token window. By default the server uses a single slot, automatic expert caching, lazy embedding reads and reasoning off. The launcher reads the active context size from /props and requests compaction at 60%. It limits individual tool outputs to 2,048 tokens to leave space for multiple results in a single turn. It allows up to six subagents at depth one. These choices trade throughput for memory and can be tuned. Start a fresh Codex session after changing the tool list.
 
+## Solo coding on 8 GiB GPUs
+
+When queue time dominates the dashboard, try a single coding session. Start the server with
+
+```bash
+QWEN_SOLO=1 TELEMETRY=1 ./server.sh
+```
+
+Then start a fresh `codex.sh` session as above. This profile leaves the default 65,536-token window and one slot in place. It exposes Exa and ordinary functions while filtering out the subagent namespaces so the model cannot queue more agents through those tools. Other clients can still queue requests. Explicit `LLAMA_RESPONSES_NAMESPACES`, slot, context and cache type settings take precedence.
+
+Solo mode uses Q8_0 for keys and values to free GPU memory for frequently used experts. The model weights stay Q4_K_M. Check your coding tests for changes in quality. For a comparison with the same tools and FP16 KV, pass `-ctk f16 -ctv f16`. To restore swarm tools, restart without `QWEN_SOLO` and start a new client.
+
+### Reference benchmark
+
+On an RTX 5060 Laptop GPU with 8 GiB VRAM and 10 GiB WSL RAM, run each configuration separately with one slot and 65,536 tokens. Use the following command against each idle server. It replaces the prompt cache.
+
+```bash
+python3 llama.cpp/tools/server/telemetry/benchmark.py --pairs 2 --lines 200 --tokens 64
+```
+
+| Server settings | Fresh request | Repeated request | Fresh decode |
+| --- | ---: | ---: | ---: |
+| Default FP16, automatic microbatch (2048) | 16.96 s | 8.40 s | 7.54 tok/s |
+| Q8_0 with `-fa on -ub 1024` | 16.98 s | 7.11 s | 8.86 tok/s |
+| Q8_0, automatic microbatch (4096) | 12.14 s | 6.94 s | 9.33 tok/s |
+
+These medians cover two synthetic 2,385-token prompts per setting. The repeated runs reused 2,381 tokens. The benchmark uses raw completions and measures neither tool selection nor coding correctness. Q8_0 reduced the estimated context allocation from 1,663 to 918 MiB. Automatic fitting reused compute memory for expert caching during generation. The [community tuning example](https://www.reddit.com/r/LocalLLaMA/comments/1yfjwoa/you_dont_need_strata_to_2x_gen_speed_with_qwen4/) used twice the VRAM. Its fixed placement and memory loading settings can exhaust this machine's memory. MTP failed during context fitting here with both one and three draft tokens.
+
 ## Concurrent Codex requests on 8 GiB GPUs
 
 For four 32,768-token slots, start the server with the following settings. Restart the Codex client so it reads the new per-slot context. For two slots of the same size use `PARALLEL=2 CTX=65536`.

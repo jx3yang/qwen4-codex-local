@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-export LLAMA_RESPONSES_NAMESPACES="${LLAMA_RESPONSES_NAMESPACES-multi_agent_v1,collaboration,mcp__exa}"
+use_q8=false
+namespaces=multi_agent_v1,collaboration,mcp__exa
+if [[ ${QWEN_SOLO:-0} == 1 ]]; then
+    namespaces=mcp__exa
+    use_q8=true
+fi
+export LLAMA_RESPONSES_NAMESPACES="${LLAMA_RESPONSES_NAMESPACES-$namespaces}"
 if [[ ${TELEMETRY:-0} == 1 ]]; then
     umask 077
     export LLAMA_TELEMETRY_FILE="${LLAMA_TELEMETRY_FILE:-$PWD/.telemetry/requests.jsonl}"
@@ -26,7 +32,10 @@ while (( $# )); do
     shift
 done
 # Leave room for GPU expert caching at large contexts on the reference 8 GiB GPU.
-if [[ $custom_kv == false && $ctx =~ ^[0-9]+$ ]] && (( 10#$ctx > 65536 )); then
+if [[ $ctx =~ ^[0-9]+$ ]] && (( 10#$ctx > 65536 )); then
+    use_q8=true
+fi
+if [[ $use_q8 == true && $custom_kv == false ]]; then
     echo "Using Q8_0 KV cache for $ctx total tokens to preserve MoE cache space." >&2
     args+=(-ctk q8_0 -ctv q8_0)
 fi

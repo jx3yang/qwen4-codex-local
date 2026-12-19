@@ -2,12 +2,14 @@
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 
 
 class LauncherTest(unittest.TestCase):
     def launch(self, *args, **settings):
-        env = dict(os.environ, LLAMA_SERVER="/bin/echo", TELEMETRY="0", CTX="65536", PARALLEL="1")
+        env = dict(os.environ, LLAMA_SERVER="/bin/echo", TELEMETRY="0", CTX="65536", PARALLEL="1", QWEN_SOLO="0")
+        env.pop("LLAMA_RESPONSES_NAMESPACES", None)
         env.update(settings)
         command = [str(Path(__file__).resolve().with_name("server.sh")), *args]
         return subprocess.check_output(command, env=env, text=True).split()
@@ -30,3 +32,20 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(args[args.index("-np") + 1], "2")
         self.assertNotIn("q8_0", args)
         self.assertEqual(args.count("f16"), 2)
+
+    def test_solo(self):
+        args = self.launch(QWEN_SOLO="1")
+        self.assertEqual(args[args.index("-c") + 1], "65536")
+        self.assertEqual(args.count("q8_0"), 2)
+        self.assertNotIn("q8_0", self.launch("-ctk", "f16", QWEN_SOLO="1"))
+
+    def test_namespaces(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stub = Path(directory) / "server"
+            stub.write_text('#!/bin/sh\necho "$LLAMA_RESPONSES_NAMESPACES"\n')
+            stub.chmod(0o700)
+            self.assertEqual(self.launch(LLAMA_SERVER=str(stub)),
+                             ["multi_agent_v1,collaboration,mcp__exa"])
+            solo = dict(LLAMA_SERVER=str(stub), QWEN_SOLO="1")
+            self.assertEqual(self.launch(**solo), ["mcp__exa"])
+            self.assertEqual(self.launch(**solo, LLAMA_RESPONSES_NAMESPACES=""), [])
