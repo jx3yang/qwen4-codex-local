@@ -56,6 +56,14 @@ python3 llama.cpp/tools/server/telemetry/benchmark.py --pairs 2 --lines 200 --to
 
 These medians cover two synthetic 2,385-token prompts per setting. The repeated runs reused 2,381 tokens. The benchmark uses raw completions and measures neither tool selection nor coding correctness. Q8_0 reduced the estimated context allocation from 1,663 to 918 MiB. Automatic fitting reused compute memory for expert caching during generation. The [community tuning example](https://www.reddit.com/r/LocalLLaMA/comments/1yfjwoa/you_dont_need_strata_to_2x_gen_speed_with_qwen4/) used twice the VRAM. Its fixed placement and memory loading settings can exhaust this machine's memory. MTP failed during context fitting here with both one and three draft tokens.
 
+## Optional expert routing study
+
+For a future session, after building the pinned fork, run `QWEN_SOLO=1 ./capture-routes.sh` in place of the normal server launcher. Use your usual client. Do not start another copy alongside a running model. The launcher creates a private directory under `.telemetry/` and prints an offline replay command. Copy that command and run it after a graceful server shutdown. The regular launcher leaves capture off by default.
+
+The recorder reserves 4 MiB per enabled cache context and copies existing host-side routing decisions into memory. It saves complete records once at teardown. Forced termination loses the trace. No prompts or completions are recorded, but routing patterns can be sensitive. Keep the file local. Device-only lookups and bulk uploads are absent.
+
+Replay reads the file with Python and compares FIFO, LRU and frequency/recency policies at several GPU cache sizes. It never connects to a server or loads model weights. Results estimate expert uploads. They cannot predict actual latency or SSD traffic. See the [format, capture limits and simulation assumptions](https://github.com/jx3yang/llama.cpp/blob/9f95d67969b85dc6047006738b6f351413d1e852/docs/moe-cache.md#buffered-route-capture-and-offline-replay).
+
 ## Concurrent Codex requests on 8 GiB GPUs
 
 For four 32,768-token slots, start the server with the following settings. Restart the Codex client so it reads the new per-slot context. For two slots of the same size use `PARALLEL=2 CTX=65536`.

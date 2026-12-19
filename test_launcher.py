@@ -49,3 +49,26 @@ class LauncherTest(unittest.TestCase):
             solo = dict(LLAMA_SERVER=str(stub), QWEN_SOLO="1")
             self.assertEqual(self.launch(**solo), ["mcp__exa"])
             self.assertEqual(self.launch(**solo, LLAMA_RESPONSES_NAMESPACES=""), [])
+
+    def test_private_capture(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            launcher = root / "capture-routes.sh"
+            launcher.write_bytes(Path(__file__).with_name("capture-routes.sh").read_bytes())
+            stub = root / "server.sh"
+            stub.write_text('#!/bin/sh\necho "$LLAMA_MOE_ROUTE_FILE"\necho "$@"\n')
+            stub.chmod(0o700)
+            command = ["bash", str(launcher), "-np", "1"]
+            env = dict(os.environ, LLAMA_MOE_CACHE_TRACE="")
+            paths = []
+            for _ in range(2):
+                run = subprocess.run(command, env=env, text=True, capture_output=True, check=True)
+                path, args = run.stdout.splitlines()
+                paths.append(path)
+                self.assertEqual(args, "-np 1")
+                self.assertIn("moe-cache-replay.py", run.stderr)
+                self.assertFalse(Path(path).exists())
+                self.assertEqual(Path(path).parent.stat().st_mode & 0o777, 0o700)
+            self.assertNotEqual(*paths)
+            env["LLAMA_MOE_CACHE_TRACE"] = "conflict"
+            self.assertNotEqual(subprocess.run(command, env=env, capture_output=True).returncode, 0)
