@@ -38,6 +38,8 @@ Solo mode uses Q8_0 for keys and values to free GPU memory for frequently used e
 
 ### Reference benchmark
 
+[Optional RAM expert cache and separate A/B test](benchmarks/2026-12-19/host-cache.md)
+
 [Full before-and-after results, per-request data and reproduction steps](benchmarks/2026-12-19/)
 
 On an RTX 5060 Laptop GPU with 8 GiB VRAM and 10 GiB WSL RAM, run each configuration separately with one slot and 65,536 tokens. Use the following command against each idle server. It replaces the prompt cache.
