@@ -58,6 +58,8 @@ These medians cover two synthetic 2,385-token prompts per setting. The repeated 
 
 ## Optional expert routing study
 
+[Public HumanEval replay benchmark](benchmarks/2026-12-20/) compares five GPU cache policies and a perfect-foresight reference on eight Qwen3.5 coding traces using Qwen4 expert sizes.
+
 For a future session, after building the pinned fork, run `QWEN_SOLO=1 ./capture-routes.sh` in place of the normal server launcher. Use your usual client. Do not start another copy alongside a running model. The launcher creates a private directory under `.telemetry/` and prints an offline replay command. Copy that command and run it after a graceful server shutdown. The regular launcher leaves capture off by default.
 
 The recorder reserves 4 MiB per enabled cache context and copies existing host-side routing decisions into memory. It saves complete records once at teardown. Forced termination loses the trace. No prompts or completions are recorded, but routing patterns can be sensitive. Keep the file local. Device-only lookups and bulk uploads are absent.
