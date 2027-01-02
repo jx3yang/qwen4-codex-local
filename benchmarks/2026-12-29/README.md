@@ -29,3 +29,18 @@ llama-server.exe -m $model -a qwen4 --moe-cache-fit --lazy-mode on --no-warmup -
 ```
 
 From this folder run `python bench.py basalt` or `python bench.py llama` in a second terminal after loading. The client prints elapsed time and end-to-end throughput. Read decode speed separately from the server logs.
+
+## SSD streaming comparison, January 1, 2027
+
+Same hardware, Basalt pack and bench.py workload as above. Run DFlash 2 first, then restart with mtp in place of dflash2. The command below uses a 2048-slot GPU expert cache and caps the host expert copy at 0.05 GiB. DFlash reported 8192 experts (6.1 GiB) on SSD. Direct PLE reads are separate from expert streaming.
+
+```powershell
+basalt.exe serve $pack --alias qwen4 --kv int8 --max-context 32768 --ram-reserve-mib 768 --drafter dflash2 --resident-budget-gib 0.05 --prefill 256 --expert-cache 2048 --ple-io direct --max-running 1 --host 127.0.0.1 --port 18212
+```
+
+| Drafter | Merge s | Repeat s | Unique s | Repeat s | Total s | Decode tok/s in order |
+|---|---:|---:|---:|---:|---:|---|
+| DFlash 2 | 6.601 | 3.432 | 5.202 | 2.743 | 17.978 | 14.3, 18.9, 18.8, 23.6 |
+| MTP | 4.842 | 2.292 | 3.260 | 1.746 | 12.140 | 20.7, 30.1, 33.7, 39.7 |
+
+One run per configuration. MTP took 32% less time. OS caches may have favored the second run. Longer contexts and coding quality remain untested.
